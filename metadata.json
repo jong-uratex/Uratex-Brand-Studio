@@ -1,0 +1,6 @@
+{
+  "name": "Uratex Brand Studio",
+  "description": "Download and customize official 1:1 Uratex logo assets across JPG, PNG, GIF, SVG, WEBP, and Favicon formats with built-in brand guideline enforcement.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
