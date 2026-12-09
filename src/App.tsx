@@ -5,11 +5,9 @@ import {
   CheckCircle2,
   Copy,
   Download,
-  FileText,
   Loader2,
   Lock,
   RotateCcw,
-  ShieldCheck,
   Upload,
   X,
 } from "lucide-react";
@@ -60,36 +58,29 @@ const TOUR_SEQUENCE: {
   description: string;
 }[] = [
   {
-    id: "policy",
-    stepLabel: "Step 1 of 5",
-    title: "Policy & PDF Upload",
-    description:
-      "Click Load PDF to extract brand rules from a guidelines PDF, or continue with the active Uratex Corporate Standard.",
-  },
-  {
     id: "format",
-    stepLabel: "Step 2 of 5",
+    stepLabel: "Step 1 of 4",
     title: "Format & 1:1 Square Size",
     description:
       "Pick PNG, SVG, JPG, WEBP, GIF, or Favicon (.ico) and choose a preset or custom square pixel size.",
   },
   {
     id: "text",
-    stepLabel: "Step 3 of 5",
+    stepLabel: "Step 2 of 4",
     title: "Custom Text & Clear-Space Guides",
     description:
       "Type a tagline or click a preset, pick placement and approved ink, and inspect safe margins with the Guides toggle.",
   },
   {
     id: "logo",
-    stepLabel: "Step 4 of 5",
+    stepLabel: "Step 3 of 4",
     title: "Logo Treatment & Surface",
     description:
       "Switch between Official Uratex Logo variants and select Transparent, White, Soft Canvas, Uratex Blue, or Deep Navy.",
   },
   {
     id: "export",
-    stepLabel: "Step 5 of 5",
+    stepLabel: "Step 4 of 4",
     title: "Validate & Export",
     description:
       "Ensure the validation bar shows Export Ready, preview Format Output if needed, and download your 1:1 asset.",
@@ -641,80 +632,10 @@ export default function App() {
 
             {/* Right Inspector Rail: Single Clean Surface with Hairline Dividers */}
             <aside className="lg:col-span-5 bg-white border border-slate-200 rounded-xl divide-y divide-slate-200">
-              {/* Active PDF Guideline Policy Bar */}
-              <section
-                id="studio-section-policy"
-                className={`p-5 bg-slate-50/60 rounded-t-xl space-y-3 transition-shadow ${
-                  activeTourStep === "policy"
-                    ? "ring-2 ring-inset ring-[#004A99]"
-                    : ""
-                }`}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 text-xs font-semibold text-[#004A99]">
-                      <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-                      <span className="truncate">
-                        {guidelineProfile.isCustomPdf
-                          ? `Enforcing: ${guidelineProfile.sourceFileName}`
-                          : "Enforcing: Uratex Brand Standard"}
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      Fonts, colors, and text placement are strictly locked to
-                      this policy.
-                    </p>
-                  </div>
-
-                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg cursor-pointer whitespace-nowrap shrink-0">
-                    {isParsingPdf ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin text-[#004A99]" />
-                    ) : (
-                      <FileText className="w-3.5 h-3.5 text-[#004A99]" />
-                    )}
-                    <span>{isParsingPdf ? "Parsing…" : "Load PDF"}</span>
-                    <input
-                      type="file"
-                      accept="application/pdf,.pdf"
-                      disabled={isParsingPdf}
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) handleUploadBrandPdf(file);
-                        e.target.value = "";
-                      }}
-                      className="sr-only"
-                    />
-                  </label>
-                </div>
-
-                {pdfParseError && (
-                  <div className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2 flex items-start gap-2">
-                    <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                    <span>{pdfParseError}</span>
-                  </div>
-                )}
-
-                {guidelineProfile.isCustomPdf && (
-                  <div className="flex items-center justify-between text-[11px] text-slate-500">
-                    <span>
-                      Allowed: {guidelineProfile.allowedFonts.join(", ")} ·{" "}
-                      {guidelineProfile.allowedTextColors.length} ink colors
-                    </span>
-                    <button
-                      type="button"
-                      onClick={handleResetProfile}
-                      className="text-[#004A99] hover:underline cursor-pointer"
-                    >
-                      Reset Policy
-                    </button>
-                  </div>
-                )}
-              </section>
-
               {/* Section 1: Export Format & 1:1 Dimensions */}
               <section
                 id="studio-section-format"
-                className={`p-5 space-y-4 transition-shadow ${
+                className={`p-5 rounded-t-xl space-y-4 transition-shadow ${
                   activeTourStep === "format"
                     ? "ring-2 ring-inset ring-[#004A99]"
                     : ""

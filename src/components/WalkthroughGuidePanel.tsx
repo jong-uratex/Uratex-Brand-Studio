@@ -38,13 +38,13 @@ const GUIDE_STEPS: GuideStep[] = [
     summary:
       "The studio starts with the official Uratex corporate identity rules active. You can also upload a specific campaign or sub-brand PDF to enforce custom limits.",
     instructions: [
-      "Click Load PDF at the top of the right-hand Studio panel, or open the Brand Guidelines tab.",
+      "Open the Brand Guidelines tab in the top navigation bar to inspect the active rules or upload a PDF.",
       "The validation engine automatically extracts permitted fonts, ink hex colors, clear-space percentages, and text length limits from your PDF.",
       "Any font, color, placement, or background disallowed by the PDF is locked automatically so assets stay on-brand.",
     ],
     tip: "Click Restore Uratex Defaults at any time inside Brand Guidelines to return to the core corporate policy.",
-    tourTarget: "policy",
-    actionLabel: "Show Policy Controls in Studio",
+    tourTarget: "format",
+    actionLabel: "Open Studio Controls",
     icon: ShieldCheck,
   },
   {
@@ -169,7 +169,7 @@ export const WalkthroughGuidePanel: React.FC<WalkthroughGuidePanelProps> = ({
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={() => onOpenStudio("policy", false)}
+            onClick={() => onOpenStudio("format", false)}
             className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#004A99] hover:bg-[#003B7A] rounded-lg transition-colors cursor-pointer whitespace-nowrap"
           >
             <span>Start Guided Studio Tour</span>
