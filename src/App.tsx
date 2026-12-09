@@ -11,10 +11,15 @@ import {
   RotateCcw,
   ShieldCheck,
   Upload,
+  X,
 } from "lucide-react";
 import { ArtboardPreview } from "./components/ArtboardPreview";
 import { BrandGuidelinesPanel } from "./components/BrandGuidelinesPanel";
 import { ExportMatrixPanel } from "./components/ExportMatrixPanel";
+import {
+  TourTarget,
+  WalkthroughGuidePanel,
+} from "./components/WalkthroughGuidePanel";
 import {
   ApprovedFontFamily,
   CanvasBackground,
@@ -46,7 +51,50 @@ import {
 } from "./utils/assetExporter";
 import { buildSelfContainedUratexSvg } from "./utils/uratexLogoSvg";
 
-type ActiveTab = "studio" | "guidelines" | "matrix";
+type ActiveTab = "studio" | "guide" | "guidelines" | "matrix";
+
+const TOUR_SEQUENCE: {
+  id: TourTarget;
+  stepLabel: string;
+  title: string;
+  description: string;
+}[] = [
+  {
+    id: "policy",
+    stepLabel: "Step 1 of 5",
+    title: "Policy & PDF Upload",
+    description:
+      "Click Load PDF to extract brand rules from a guidelines PDF, or continue with the active Uratex Corporate Standard.",
+  },
+  {
+    id: "format",
+    stepLabel: "Step 2 of 5",
+    title: "Format & 1:1 Square Size",
+    description:
+      "Pick PNG, SVG, JPG, WEBP, GIF, or Favicon (.ico) and choose a preset or custom square pixel size.",
+  },
+  {
+    id: "text",
+    stepLabel: "Step 3 of 5",
+    title: "Custom Text & Clear-Space Guides",
+    description:
+      "Type a tagline or click a preset, pick placement and approved ink, and inspect safe margins with the Guides toggle.",
+  },
+  {
+    id: "logo",
+    stepLabel: "Step 4 of 5",
+    title: "Logo Treatment & Surface",
+    description:
+      "Switch between Official Uratex Logo variants and select Transparent, White, Soft Canvas, Uratex Blue, or Deep Navy.",
+  },
+  {
+    id: "export",
+    stepLabel: "Step 5 of 5",
+    title: "Validate & Export",
+    description:
+      "Ensure the validation bar shows Export Ready, preview Format Output if needed, and download your 1:1 asset.",
+  },
+];
 
 const DEFAULT_CONFIG: LogoConfig = {
   variant: "primary-oval",
@@ -93,6 +141,21 @@ export default function App() {
   const [isExporting, setIsExporting] = useState<boolean>(false);
   const [copiedSvg, setCopiedSvg] = useState<boolean>(false);
   const [lastExportNotice, setLastExportNotice] = useState<string | null>(null);
+  const [activeTourStep, setActiveTourStep] = useState<TourTarget | null>(null);
+
+  const openStudioTour = (target?: TourTarget, enableGuides?: boolean) => {
+    setActiveTab("studio");
+    if (enableGuides !== undefined) {
+      setShowGuides(enableGuides);
+    }
+    if (target) {
+      setActiveTourStep(target);
+      setTimeout(() => {
+        const el = document.getElementById(`studio-section-${target}`);
+        el?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }, 60);
+    }
+  };
 
   useEffect(() => {
     return () => {
@@ -225,7 +288,19 @@ export default function App() {
         }),
       });
 
-      const payload = (await response.json()) as Record<string, unknown>;
+      const rawResponse = await response.text();
+      let payload: Record<string, unknown> = {};
+      if (rawResponse) {
+        try {
+          payload = JSON.parse(rawResponse) as Record<string, unknown>;
+        } catch {
+          setPdfParseError(
+            "PDF analysis endpoint (/api/guidelines/parse-pdf) is unavailable on this host. Ensure Cloudflare Pages Functions and GEMINI_API_KEY are configured; your PDF is still open for side-by-side reference."
+          );
+          return;
+        }
+      }
+
       if (!response.ok) {
         const msg =
           typeof payload.error === "string"
@@ -351,6 +426,17 @@ export default function App() {
             </button>
             <button
               type="button"
+              onClick={() => setActiveTab("guide")}
+              className={`py-1 text-sm font-medium transition-colors whitespace-nowrap shrink-0 border-b-2 cursor-pointer ${
+                activeTab === "guide"
+                  ? "text-[#004A99] border-[#004A99]"
+                  : "text-slate-600 border-transparent hover:text-slate-900"
+              }`}
+            >
+              How to Use
+            </button>
+            <button
+              type="button"
               onClick={() => setActiveTab("guidelines")}
               className={`py-1 text-sm font-medium transition-colors whitespace-nowrap shrink-0 border-b-2 cursor-pointer ${
                 activeTab === "guidelines"
@@ -401,7 +487,77 @@ export default function App() {
       {/* Main Content Viewport */}
       <main className="flex-1 max-w-[1320px] w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
         {activeTab === "studio" && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="space-y-4">
+            {activeTourStep &&
+              (() => {
+                const currentIdx = TOUR_SEQUENCE.findIndex(
+                  (t) => t.id === activeTourStep
+                );
+                const tourItem = TOUR_SEQUENCE[currentIdx] ?? TOUR_SEQUENCE[0];
+                return (
+                  <div className="bg-white border border-[#004A99]/40 rounded-xl px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-[#004A99]">
+                        <span className="font-mono">{tourItem.stepLabel}</span>
+                        <span aria-hidden="true" className="text-slate-300">
+                          ·
+                        </span>
+                        <span>{tourItem.title}</span>
+                      </div>
+                      <p className="text-xs text-slate-600 mt-0.5">
+                        {tourItem.description}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        disabled={currentIdx <= 0}
+                        onClick={() =>
+                          openStudioTour(
+                            TOUR_SEQUENCE[currentIdx - 1].id,
+                            TOUR_SEQUENCE[currentIdx - 1].id === "text"
+                          )
+                        }
+                        className="px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-40 rounded-lg cursor-pointer"
+                      >
+                        Prev
+                      </button>
+                      {currentIdx < TOUR_SEQUENCE.length - 1 ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openStudioTour(
+                              TOUR_SEQUENCE[currentIdx + 1].id,
+                              TOUR_SEQUENCE[currentIdx + 1].id === "text"
+                            )
+                          }
+                          className="px-3 py-1.5 text-xs font-semibold text-white bg-[#004A99] hover:bg-[#003B7A] rounded-lg cursor-pointer"
+                        >
+                          Next
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setActiveTourStep(null)}
+                          className="px-3 py-1.5 text-xs font-semibold text-white bg-[#004A99] hover:bg-[#003B7A] rounded-lg cursor-pointer"
+                        >
+                          Done
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        aria-label="Close guided tour"
+                        onClick={() => setActiveTourStep(null)}
+                        className="p-1.5 text-slate-400 hover:text-slate-700 cursor-pointer"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()}
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {/* Left / Center Stage: 1:1 Live Artboard + Real-time Validation Bar */}
             <div className="lg:col-span-7 space-y-4 lg:sticky lg:top-24">
               <ArtboardPreview
@@ -486,7 +642,14 @@ export default function App() {
             {/* Right Inspector Rail: Single Clean Surface with Hairline Dividers */}
             <aside className="lg:col-span-5 bg-white border border-slate-200 rounded-xl divide-y divide-slate-200">
               {/* Active PDF Guideline Policy Bar */}
-              <section className="p-5 bg-slate-50/60 rounded-t-xl space-y-3">
+              <section
+                id="studio-section-policy"
+                className={`p-5 bg-slate-50/60 rounded-t-xl space-y-3 transition-shadow ${
+                  activeTourStep === "policy"
+                    ? "ring-2 ring-inset ring-[#004A99]"
+                    : ""
+                }`}
+              >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5 text-xs font-semibold text-[#004A99]">
@@ -549,7 +712,14 @@ export default function App() {
               </section>
 
               {/* Section 1: Export Format & 1:1 Dimensions */}
-              <section className="p-5 space-y-4">
+              <section
+                id="studio-section-format"
+                className={`p-5 space-y-4 transition-shadow ${
+                  activeTourStep === "format"
+                    ? "ring-2 ring-inset ring-[#004A99]"
+                    : ""
+                }`}
+              >
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-sm font-semibold text-slate-900">
                     01. File Format & 1:1 Dimensions
@@ -658,7 +828,14 @@ export default function App() {
               </section>
 
               {/* Section 2: Add Brand-Restricted Text */}
-              <section className="p-5 space-y-4">
+              <section
+                id="studio-section-text"
+                className={`p-5 space-y-4 transition-shadow ${
+                  activeTourStep === "text"
+                    ? "ring-2 ring-inset ring-[#004A99]"
+                    : ""
+                }`}
+              >
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-sm font-semibold text-slate-900">
                     02. Custom Text Lockup
@@ -922,7 +1099,14 @@ export default function App() {
               </section>
 
               {/* Section 3: Logo Variant, Background & Safe Zone */}
-              <section className="p-5 space-y-4">
+              <section
+                id="studio-section-logo"
+                className={`p-5 space-y-4 transition-shadow ${
+                  activeTourStep === "logo"
+                    ? "ring-2 ring-inset ring-[#004A99]"
+                    : ""
+                }`}
+              >
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-sm font-semibold text-slate-900">
                     03. Logo Mark & Surface
@@ -1083,7 +1267,14 @@ export default function App() {
               </section>
 
               {/* Validation-Gated Export Footer */}
-              <div className="p-5 bg-slate-50/70 rounded-b-xl space-y-3">
+              <div
+                id="studio-section-export"
+                className={`p-5 bg-slate-50/70 rounded-b-xl space-y-3 transition-shadow ${
+                  activeTourStep === "export"
+                    ? "ring-2 ring-inset ring-[#004A99]"
+                    : ""
+                }`}
+              >
                 {!compliance.canExport && (
                   <div className="bg-red-50 border border-red-200 rounded-lg p-3 space-y-2">
                     <div className="text-xs font-semibold text-red-900 flex items-center gap-1.5">
@@ -1158,7 +1349,16 @@ export default function App() {
                 </div>
               </div>
             </aside>
+            </div>
           </div>
+        )}
+
+        {activeTab === "guide" && (
+          <WalkthroughGuidePanel
+            onOpenStudio={openStudioTour}
+            onOpenGuidelines={() => setActiveTab("guidelines")}
+            onOpenMatrix={() => setActiveTab("matrix")}
+          />
         )}
 
         {activeTab === "guidelines" && (
